@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phishing URL Detector</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2c3e50 0%, #3498db 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .input-section {
+            margin-bottom: 30px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #e1e8ed;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+
+        button {
+            padding: 15px 30px;
+            background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(52, 152, 219, 0.4);
+        }
+
+        .result-section {
+            display: none;
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 10px;
+            margin-top: 20px;
+            border-left: 5px solid #3498db;
+        }
+
+        .result-phishing {
+            border-left-color: #e74c3c;
+            background: #ffeaea;
+        }
+
+        .result-legitimate {
+            border-left-color: #2ecc71;
+            background: #eaffea;
+        }
+
+        .result-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .result-icon {
+            font-size: 2em;
+        }
+
+        .phishing-icon {
+            color: #e74c3c;
+        }
+
+        .legitimate-icon {
+            color: #2ecc71;
+        }
+
+        .confidence-bar {
+            height: 10px;
+            background: #ecf0f1;
+            border-radius: 5px;
+            margin: 15px 0;
+            overflow: hidden;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            border-radius: 5px;
+            transition: width 0.5s ease;
+        }
+
+        .phishing-fill {
+            background: linear-gradient(90deg, #e74c3c, #c0392b);
+        }
+
+        .legitimate-fill {
+            background: linear-gradient(90deg, #2ecc71, #27ae60);
+        }
+
+        .features-section {
+            margin-top: 20px;
+        }
+
+        .feature-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #ecf0f1;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .batch-section {
+            margin-top: 30px;
+            padding-top: 30px;
+            border-top: 1px solid #ecf0f1;
+        }
+
+        textarea {
+            width: 100%;
+            height: 100px;
+            padding: 15px;
+            border: 2px solid #e1e8ed;
+            border-radius: 8px;
+            font-size: 14px;
+            resize: vertical;
+            margin-bottom: 15px;
+        }
+
+        .examples {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+
+        .examples h3 {
+            margin-bottom: 10px;
+            color: #2c3e50;
+        }
+
+        .example-url {
+            color: #3498db;
+            cursor: pointer;
+            margin: 5px 0;
+            padding: 5px;
+            border-radius: 4px;
+            transition: background 0.2s;
+        }
+
+        .example-url:hover {
+            background: #e1e8ed;
+        }
+
+        .system-status {
+            background: #e8f4fd;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid #3498db;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔍 Phishing URL Detector</h1>
+            <p>AI-powered phishing detection using Machine Learning</p>
+        </div>
+
+        <div class="content">
+            {% if model_info %}
+            <div class="system-status">
+                <strong>System Status:</strong> {{ model_info.type }} ({{ model_info.status }})<br>
+                <strong>Features:</strong> {{ model_info.feature_count }}
+            </div>
+            {% endif %}
+
+            <div class="input-section">
+                <div class="input-group">
+                    <input type="text" id="urlInput" placeholder="Enter URL to check (e.g., https://example.com)" value="https://www.google.com" />
+                    <button onclick="checkUrl()">Check URL</button>
+                </div>
+                
+                <div class="examples">
+                    <h3>Try these examples:</h3>
+                    <div class="example-url" onclick="setExample('https://www.google.com')">✅ https://www.google.com (Legitimate)</div>
+                    <div class="example-url" onclick="setExample('http://paypal-verify-security.com')">❌ http://paypal-verify-security.com (Phishing)</div>
+                    <div class="example-url" onclick="setExample('https://github.com')">✅ https://github.com (Legitimate)</div>
+                    <div class="example-url" onclick="setExample('http://amazon-payment-update.com')">❌ http://amazon-payment-update.com (Phishing)</div>
+                </div>
+            </div>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Analyzing URL for phishing indicators...</p>
+            </div>
+
+            <div class="result-section" id="resultSection">
+                <div class="result-header">
+                    <div class="result-icon" id="resultIcon">🔍</div>
+                    <div>
+                        <h2 id="resultTitle">Analysis Result</h2>
+                        <p id="resultDescription">URL analysis completed</p>
+                    </div>
+                </div>
+                
+                <div class="confidence-section">
+                    <p>Confidence: <span id="confidenceValue">0%</span></p>
+                    <div class="confidence-bar">
+                        <div class="confidence-fill" id="confidenceFill" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <div class="probability-section">
+                    <p>Phishing Probability: <span id="phishingProb">0%</span></p>
+                    <p>Legitimate Probability: <span id="legitimateProb">0%</span></p>
+                </div>
+
+                <div class="features-section" id="featuresSection">
+                    <h3>Detection Details:</h3>
+                    <div id="featuresList"></div>
+                </div>
+            </div>
+
+            <div class="batch-section">
+                <h3>Batch URL Check</h3>
+                <textarea id="batchUrls" placeholder="Enter multiple URLs (one per line)"></textarea>
+                <button onclick="checkBatchUrls()">Check All URLs</button>
+                <div id="batchResults"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function setExample(url) {
+            document.getElementById('urlInput').value = url;
+        }
+
+        async function checkUrl() {
+            const url = document.getElementById('urlInput').value.trim();
+            if (!url) {
+                alert('Please enter a URL');
+                return;
+            }
+
+            showLoading();
+            hideResult();
+
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ url: url })
+                });
+
+                const result = await response.json();
+
+                if (result.error) {
+                    throw new Error(result.error);
+                }
+
+                displayResult(result);
+            } catch (error) {
+                alert('Error: ' + error.message);
+            } finally {
+                hideLoading();
+            }
+        }
+
+        async function checkBatchUrls() {
+            const urlsText = document.getElementById('batchUrls').value.trim();
+            if (!urlsText) {
+                alert('Please enter URLs');
+                return;
+            }
+
+            const urls = urlsText.split('\n').filter(url => url.trim());
+            const batchResults = document.getElementById('batchResults');
+            batchResults.innerHTML = '<div class="loading">Checking URLs...</div>';
+
+            try {
+                const response = await fetch('/batch_predict', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ urls: urls })
+                });
+
+                const result = await response.json();
+
+                if (result.error) {
+                    throw new Error(result.error);
+                }
+
+                displayBatchResults(result.results);
+            } catch (error) {
+                batchResults.innerHTML = `<div class="error">Error: ${error.message}</div>`;
+            }
+        }
+
+        function displayResult(result) {
+            const section = document.getElementById('resultSection');
+            const isPhishing = result.prediction === 'Phishing';
+            
+            // Update styling
+            section.className = isPhishing ? 'result-section result-phishing' : 'result-section result-legitimate';
+            
+            // Update content
+            document.getElementById('resultIcon').textContent = isPhishing ? '❌' : '✅';
+            document.getElementById('resultTitle').textContent = result.prediction;
+            document.getElementById('resultDescription').textContent = 
+                isPhishing ? 'This URL appears to be a phishing attempt!' : 'This URL appears to be legitimate.';
+            
+            // Update confidence
+            const confidencePercent = Math.round(result.confidence * 100);
+            document.getElementById('confidenceValue').textContent = confidencePercent + '%';
+            document.getElementById('confidenceFill').style.width = confidencePercent + '%';
+            document.getElementById('confidenceFill').className = isPhishing ? 
+                'confidence-fill phishing-fill' : 'confidence-fill legitimate-fill';
+            
+            // Update probabilities
+            document.getElementById('phishingProb').textContent = Math.round(result.probability_phishing * 100) + '%';
+            document.getElementById('legitimateProb').textContent = Math.round(result.probability_legitimate * 100) + '%';
+            
+            // Update features - FIXED: Safe handling of top_features
+            const featuresList = document.getElementById('featuresList');
+            featuresList.innerHTML = '';
+            
+            // Check if top_features exists and is an array
+            if (result.top_features && Array.isArray(result.top_features)) {
+                result.top_features.forEach(feature => {
+                    const featureItem = document.createElement('div');
+                    featureItem.className = 'feature-item';
+                    featureItem.innerHTML = `
+                        <span>${feature[0] ? feature[0].replace(/_/g, ' ') : 'Unknown Feature'}</span>
+                        <span>${feature[1] ? (feature[1] * 100).toFixed(1) + '%' : '0%'}</span>
+                    `;
+                    featuresList.appendChild(featureItem);
+                });
+            } else {
+                // Show basic info if no feature details available
+                featuresList.innerHTML = `
+                    <div class="feature-item">
+                        <span>Detection Method</span>
+                        <span>${result.model_type || 'Rule-Based'}</span>
+                    </div>
+                    <div class="feature-item">
+                        <span>Features Analyzed</span>
+                        <span>${result.features_analyzed || '22'}</span>
+                    </div>
+                    <div class="feature-item">
+                        <span>Risk Level</span>
+                        <span>${result.risk_level || 'Unknown'}</span>
+                    </div>
+                `;
+                
+                // Show note if available
+                if (result.note) {
+                    const noteItem = document.createElement('div');
+                    noteItem.className = 'feature-item';
+                    noteItem.innerHTML = `<span>Note</span><span>${result.note}</span>`;
+                    featuresList.appendChild(noteItem);
+                }
+            }
+            
+            showResult();
+        }
+
+        function displayBatchResults(results) {
+            const batchResults = document.getElementById('batchResults');
+            
+            if (!results || !Array.isArray(results)) {
+                batchResults.innerHTML = '<div class="error">No results returned</div>';
+                return;
+            }
+            
+            let html = '<h3>Batch Results:</h3>';
+            
+            results.forEach(result => {
+                if (!result) return;
+                
+                const isPhishing = result.prediction === 'Phishing';
+                const url = result.url || 'Unknown URL';
+                const confidence = result.confidence ? Math.round(result.confidence * 100) : 0;
+                
+                html += `
+                    <div class="result-section ${isPhishing ? 'result-phishing' : 'result-legitimate'}" style="margin: 10px 0;">
+                        <div class="result-header">
+                            <div class="result-icon">${isPhishing ? '❌' : '✅'}</div>
+                            <div>
+                                <strong>${url}</strong>
+                                <p>${result.prediction || 'Unknown'} (${confidence}% confidence)</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            batchResults.innerHTML = html;
+        }
+
+        function showLoading() {
+            document.getElementById('loading').style.display = 'block';
+        }
+
+        function hideLoading() {
+            document.getElementById('loading').style.display = 'none';
+        }
+
+        function showResult() {
+            document.getElementById('resultSection').style.display = 'block';
+        }
+
+        function hideResult() {
+            document.getElementById('resultSection').style.display = 'none';
+        }
+
+        // Allow pressing Enter to check URL
+        document.getElementById('urlInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                checkUrl();
+            }
+        });
+
+        // Load a default example
+        document.addEventListener('DOMContentLoaded', function() {
+            setExample('https://www.google.com');
+        });
+    </script>
+</body>
+</html>
